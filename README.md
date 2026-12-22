@@ -1,4 +1,4 @@
-# PhysicsScan 50 — prototype v0.1
+# Scan 50 — prototype v0.1
 
 ## Included
 - `index.html`: PWA-style teacher app (assessment setup, camera/photo scan, answer review, scoring, CSV export).
