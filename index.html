@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17324d"><link rel="manifest" href="manifest.webmanifest">
+<title>PhysicsScan 50</title>
+<style>
+:root{--navy:#17324d;--blue:#2767a5;--bg:#f3f6f9;--line:#d9e1e8;--ink:#182633;--muted:#647586}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:18px max(16px,calc((100vw - 980px)/2));}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#d6e2ec;font-size:13px}
+main{max-width:980px;margin:18px auto;padding:0 14px 48px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}
+button,.tab{border:0;border-radius:10px;padding:11px 14px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+button.secondary,.tab{background:white;color:var(--navy);border:1px solid var(--line)}.tab.active{background:var(--navy);color:white}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #132b3d0a}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:14px 0 8px}
+label{display:block;font-weight:650;margin:10px 0 5px}input,textarea,select{width:100%;border:1px solid #cbd5df;border-radius:9px;padding:11px;font:inherit;background:white}
+textarea{min-height:110px;resize:vertical}.hint,.muted{color:var(--muted);font-size:13px;line-height:1.45}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hidden{display:none!important}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f2f6fa;border-radius:10px;padding:12px}.stat b{display:block;font-size:22px;color:var(--navy)}
+#video,#preview{width:100%;max-height:65vh;object-fit:contain;background:#101820;border-radius:12px}
+#status{padding:10px;border-radius:9px;background:#eef4f8;margin-top:10px;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}th{color:var(--muted)}
+.reviewrow{display:grid;grid-template-columns:48px 1fr 1fr;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #edf0f3}
+.pill{font-size:12px;border-radius:20px;padding:3px 8px;background:#fff0d9;color:#8a5700}
+footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-size:12px}
+@media(max-width:520px){.statgrid{grid-template-columns:1fr 1fr}.reviewrow{grid-template-columns:36px 1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>PhysicsScan 50</h1><p>Paper multiple-choice assessment • 50 questions • A–D</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="setup">Assessment</button><button class="tab" data-tab="scan">Scan</button><button class="tab" data-tab="results">Results</button>
+</div>
+<section id="setup">
+<div class="card">
+<h2>Create assessment</h2>
+<label for="testName">Assessment name</label><input id="testName" value="Physics Quiz 1" maxlength="80">
+<div class="row"><div><label for="className">Class / section</label><input id="className" placeholder="AP Physics 1 - Period 2"></div><div><label for="points">Points per question</label><input id="points" type="number" min="0.1" max="100" step="0.1" value="1"></div></div>
+<label for="key">Answer key (50 letters, A–D)</label><textarea id="key" placeholder="Example: ABCDABCD..."></textarea>
+<p class="hint">Enter exactly 50 answers. Spaces, commas and line breaks are ignored. You can also enter answers in a sequence such as ABCDABCD...</p>
+<div class="actions"><button id="saveAssessment">Save assessment</button><button class="secondary" id="printSheet">Print blank answer sheet</button></div>
+<div id="setupStatus" class="hint" aria-live="polite"></div>
+</div>
+<div class="card"><h2>Current assessment</h2><div id="assessmentSummary" class="muted">No assessment saved yet.</div></div>
+</section>
+<section id="scan" class="hidden">
+<div class="card">
+<h2>Scan answer sheets</h2>
+<p class="hint">Use a well-lit, flat page. Keep all four black corner markers visible. Place the sheet on a contrasting surface. Each scan is one student.</p>
+<label for="studentName">Student name / ID</label><input id="studentName" placeholder="Enter student name or ID">
+<div class="actions"><button id="startCamera">Open camera</button><button class="secondary" id="capture" disabled>Capture & scan</button><label class="secondary" style="display:inline-block;padding:11px 14px;border-radius:10px;cursor:pointer">Upload photo<input id="fileInput" type="file" accept="image/*" capture="environment" class="hidden"></label></div>
+<video id="video" class="hidden" autoplay playsinline></video><canvas id="work" class="hidden"></canvas><img id="preview" class="hidden" alt="Captured answer sheet preview">
+<div id="scanStatus" role="status">Save an assessment first, then scan a completed answer sheet.</div>
+</div>
+<div id="reviewCard" class="card hidden">
+<h2>Review detected answers</h2><p class="hint">Check the detected answers before saving. Blank, multiple-marked, or low-confidence responses are highlighted.</p>
+<div id="reviewList"></div>
+<div class="actions"><button id="saveResult">Confirm & save result</button><button class="secondary" id="rescan">Scan another</button></div>
+</div>
+</section>
+<section id="results" class="hidden">
+<div class="card"><h2>Assessment results</h2><div id="resultStats" class="statgrid"></div><div class="actions"><button id="exportCsv">Export CSV</button><button class="secondary" id="clearResults">Clear saved results</button></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Student</th><th>Score</th><th>Percent</th><th>Correct</th><th>Date</th></tr></thead><tbody id="resultsBody"></tbody></table></div></div>
+<div class="card"><h2>Question analysis</h2><p class="hint">Class accuracy by question, calculated from confirmed saved scans.</p><div id="itemAnalysis" style="overflow:auto"></div></div>
+</section>
+</main>
+<footer>Prototype v0.1 • Data is stored locally in this browser on this device. Export regularly. Do not enter sensitive student information until your school has approved the app and its data practices.</footer>
+<script async src="https://docs.opencv.org/4.x/opencv.js" onload="window.cvReady=true"></script>
+<script>
+const $=id=>document.getElementById(id);
+const STORE='physicsscan50_v1';
+let db=JSON.parse(localStorage.getItem(STORE)||'{"assessment":null,"results":[]}');
+let stream=null, pending=null;
+const saveDB=()=>localStorage.setItem(STORE,JSON.stringify(db));
+function setStatus(id,msg){$(id).textContent=msg}
+function cleanKey(s){return (s||'').toUpperCase().replace(/[^A-D]/g,'')}
+function switchTab(name){document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));$(name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='results')renderResults();if(name==='setup')renderAssessment()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function renderAssessment(){let a=db.assessment;$('assessmentSummary').textContent=a?`${a.name} • ${a.className||'No class'} • ${a.key.length} questions • ${a.points} point(s) each`:'No assessment saved yet.';if(a){$('testName').value=a.name;$('className').value=a.className;$('points').value=a.points;$('key').value=a.key.join('')}}
+$('saveAssessment').onclick=()=>{let key=cleanKey($('key').value);if(key.length!==50){setStatus('setupStatus',`Please enter exactly 50 valid answers (A–D). Found ${key.length}.`);return}db.assessment={name:$('testName').value.trim()||'Untitled assessment',className:$('className').value.trim(),points:Math.max(.1,Number($('points').value)||1),key};saveDB();setStatus('setupStatus','Assessment saved. You can now scan answer sheets.');renderAssessment()};
+$('printSheet').onclick=()=>{if(!db.assessment){setStatus('setupStatus','Save an assessment first.');return}window.open('answer-sheet.html','_blank')};
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').classList.add('hidden');$('capture').disabled=true}
+$('startCamera').onclick=async()=>{try{if(!db.assessment){setStatus('scanStatus','Save an assessment first.');return}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('video').srcObject=stream;$('video').classList.remove('hidden');$('preview').classList.add('hidden');$('capture').disabled=false;setStatus('scanStatus','Camera ready. Align the four corner markers and capture.')}catch(e){setStatus('scanStatus','Could not open camera. Use Upload photo instead. '+e.message)}};
+$('capture').onclick=()=>{let v=$('video'),c=$('work');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);stopCamera();c.toBlob(blob=>processImage(blob),'image/jpeg',.92)};
+$('fileInput').onchange=e=>{let f=e.target.files[0];if(f)processImage(f);e.target.value=''};
+function processImage(file){if(!db.assessment){setStatus('scanStatus','Save an assessment first.');return}let url=URL.createObjectURL(file);let img=new Image();img.onload=()=>{let c=$('work');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);$('preview').src=url;$('preview').classList.remove('hidden');try{let answers=readBubbles(c);showReview(answers)}catch(err){setStatus('scanStatus','Scan failed: '+err.message+' Try a clearer, straight-on image with all four corner markers visible.')} };img.onerror=()=>setStatus('scanStatus','Could not read image.');img.src=url}
+function readBubbles(canvas){
+ if(!window.cv||!window.cv.imread)throw Error('Image recognition library is still loading. Wait a few seconds and try again.');
+ const cv=window.cv,src=cv.imread(canvas),gray=new cv.Mat(),bin=new cv.Mat(),contours=new cv.MatVector(),hier=new cv.Mat();
+ cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.threshold(gray,bin,80,255,cv.THRESH_BINARY_INV);cv.findContours(bin,contours,hier,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+ let candidates=[];
+ for(let i=0;i<contours.size();i++){let cnt=contours.get(i),peri=cv.arcLength(cnt,true),approx=new cv.Mat();cv.approxPolyDP(cnt,approx,.035*peri,true);let r=cv.boundingRect(cnt);if(approx.rows===4&&r.width>12&&r.height>12&&r.width/r.height>.78&&r.width/r.height<1.22&&r.width*r.height>180){candidates.push({x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height,area:r.width*r.height})}approx.delete();cnt.delete()}
+ src.delete();bin.delete();contours.delete();hier.delete();
+ if(candidates.length<4){gray.delete();throw Error('Could not find four registration squares')}
+ // Pick the most extreme candidates nearest the four page corners.
+ const W=canvas.width,H=canvas.height;
+ function nearest(x,y){return candidates.slice().sort((a,b)=>((a.x/W-x)**2+(a.y/H-y)**2)-((b.x/W-x)**2+(b.y/H-y)**2))[0]}
+ let pts=[nearest(0,0),nearest(1,0),nearest(1,1),nearest(0,1)];
+ if(new Set(pts).size!==4){gray.delete();throw Error('Corner markers are unclear')}
+ let srcPts=cv.matFromArray(4,1,cv.CV_32FC2,pts.flatMap(p=>[p.x,p.y]));
+ let dstPts=cv.matFromArray(4,1,cv.CV_32FC2,[50,50,950,50,950,1364,50,1364]);
+ let M=cv.getPerspectiveTransform(srcPts,dstPts),warped=new cv.Mat();
+ cv.warpPerspective(gray,warped,M,new cv.Size(1000,1414),cv.INTER_LINEAR,cv.BORDER_CONSTANT,new cv.Scalar(255));
+ let answers=[];
+ for(let q=0;q<50;q++){let col=q<25?0:1,row=q%25,y=390+row*34,x0=col?590:150;let scores=[];
+  for(let a=0;a<4;a++){let x=x0+19+a*38, dark=0,total=0;for(let yy=-6;yy<=6;yy++)for(let xx=-6;xx<=6;xx++){if(xx*xx+yy*yy<=36){total++;if(warped.ucharAt(y+yy,x+xx)<135)dark++}}scores.push(dark/total)}
+  let sorted=scores.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v),top=sorted[0],second=sorted[1];
+  let detected=top.v>.28&&top.v-second.v>.10?String.fromCharCode(65+top.i):'';
+  let issue=top.v>.28&&second.v>.28?'multiple':!detected?'blank':(top.v<.42?'check':'');
+  answers.push({q:q+1,answer:detected,scores,issue});
+ }
+ srcPts.delete();dstPts.delete();M.delete();warped.delete();gray.delete();
+ return answers;
+}
+function showReview(answers){pending=answers;let list=$('reviewList');list.innerHTML='';answers.forEach((r,i)=>{let row=document.createElement('div');row.className='reviewrow';let n=document.createElement('b');n.textContent='Q'+r.q;let select=document.createElement('select');select.innerHTML='<option value="">Blank / unclear</option>'+['A','B','C','D'].map(x=>`<option value="${x}">${x}</option>`).join('');select.value=r.answer;select.dataset.i=i;let status=document.createElement('span');status.className='muted';status.textContent=r.issue?(r.issue==='multiple'?'Multiple marks':r.issue==='blank'?'No mark':'Check mark'):'Detected';row.append(n,select,status);list.append(row)});$('reviewCard').classList.remove('hidden');setStatus('scanStatus','Scan complete. Review answers before saving.');}
+$('saveResult').onclick=()=>{if(!db.assessment||!pending)return;let detected=[...$('reviewList').querySelectorAll('select')].map((s,i)=>({q:i+1,answer:s.value}));let name=$('studentName').value.trim()||'Unnamed student';let key=db.assessment.key,correct=detected.filter(x=>x.answer&&x.answer===key[x.q-1]).length,answered=detected.filter(x=>x.answer).length,score=correct*db.assessment.points;db.results.push({name,answers:detected,correct,answered,score,total:50*db.assessment.points,percent:correct/50*100,date:new Date().toISOString(),assessment:db.assessment.name});saveDB();pending=null;$('reviewCard').classList.add('hidden');$('studentName').value='';$('preview').classList.add('hidden');setStatus('scanStatus',`Saved ${name}: ${correct}/50 correct (${(correct/50*100).toFixed(1)}%).`);};
+$('rescan').onclick=()=>{$('reviewCard').classList.add('hidden');pending=null;setStatus('scanStatus','Ready for the next student.')};
+function renderResults(){let a=db.assessment,rs=db.results;if(!a){$('resultStats').innerHTML='<p class="muted">Create an assessment first.</p>';$('resultsBody').innerHTML='';return}let avg=rs.length?rs.reduce((s,r)=>s+r.percent,0)/rs.length:0;$('resultStats').innerHTML=`<div class="stat"><b>${rs.length}</b><span>Scans saved</span></div><div class="stat"><b>${avg.toFixed(1)}%</b><span>Class average</span></div><div class="stat"><b>${rs.length?Math.max(...rs.map(r=>r.percent)).toFixed(1):'—'}%</b><span>Highest score</span></div>`;$('resultsBody').innerHTML=rs.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.score.toFixed(1)}/${r.total.toFixed(1)}</td><td>${r.percent.toFixed(1)}%</td><td>${r.correct}/50</td><td>${new Date(r.date).toLocaleDateString()}</td></tr>`).join('');let html='<table><thead><tr><th>Question</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody>';for(let q=1;q<=50;q++){let n=rs.filter(r=>r.answers[q-1]?.answer===a.key[q-1]).length;html+=`<tr><td>${q}</td><td>${n}/${rs.length}</td><td>${rs.length?(n/rs.length*100).toFixed(1)+'%':'—'}</td></tr>`} $('itemAnalysis').innerHTML=html+'</tbody></table>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('exportCsv').onclick=()=>{let rows=[['Student','Assessment','Correct','Answered','Score','Total','Percent','Date',...Array.from({length:50},(_,i)=>'Q'+(i+1))]];db.results.forEach(r=>rows.push([r.name,r.assessment,r.correct,r.answered,r.score,r.total,r.percent.toFixed(1),r.date,...r.answers.map(x=>x.answer)]));let csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('physicsscan50-results.csv',csv,'text/csv')};
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+$('clearResults').onclick=()=>{if(confirm('Delete all saved scan results on this device?')){db.results=[];saveDB();renderResults()}}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+renderAssessment();
+</script>
+</body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PhysicsScan 50 Answer Sheet</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#111}
+.page{width:210mm;height:297mm;position:relative;background:white}
+.marker{position:absolute;width:5.5mm;height:5.5mm;background:#000}
+.tl{left:10mm;top:10mm}.tr{right:10mm;top:10mm}.br{right:10mm;bottom:10mm}.bl{left:10mm;bottom:10mm}
+.heading{position:absolute;top:24mm;width:100%;text-align:center}.heading h1{font-size:17pt;margin:0 0 2mm}.heading div{font-size:8pt}
+.field{position:absolute;font-size:9pt;width:80mm}.field .line{height:8mm;border-bottom:1px solid #222}
+.instructions{position:absolute;top:74mm;width:100%;text-align:center;font-size:8pt}
+.item{position:absolute;width:7mm;height:7mm;transform:translate(-50%,-50%);text-align:center}
+.qnum{font-size:8pt;font-weight:bold;position:absolute;right:100%;top:50%;transform:translateY(-50%);width:8mm;text-align:right;padding-right:1mm}
+.letter{font-size:6.5pt;line-height:2.5mm}.bubble{width:4.6mm;height:4.6mm;border:1px solid #111;border-radius:50%;margin:auto}
+.footer{position:absolute;bottom:16mm;width:100%;text-align:center;font-size:7pt}
+@media screen{body{background:#ddd}.page{margin:10px auto;box-shadow:0 1px 8px #888}}
+</style></head><body><div class="page">
+<div class="marker tl"></div><div class="marker tr"></div><div class="marker br"></div><div class="marker bl"></div>
+<div class="heading"><h1>PHYSICSSCAN 50</h1><div>MULTIPLE-CHOICE ANSWER SHEET • 50 QUESTIONS</div></div>
+<div class="field" style="left:18mm;top:42mm">Student name / ID:<div class="line"></div></div>
+<div class="field" style="left:110mm;top:42mm">Class / period:<div class="line"></div></div>
+<div class="field" style="left:18mm;top:57mm">Assessment:<div class="line"></div></div>
+<div class="field" style="left:110mm;top:57mm">Date:<div class="line"></div></div>
+<div class="instructions">Fill one bubble completely for each question. Use a dark pencil or pen. Erase changes completely. Do not write in the corner squares.</div>
+<div id="items"></div><div class="footer">Keep all four black corner markers visible. Do not fold, crop, or cover this sheet.</div>
+</div><script>
+const root=document.getElementById('items');
+for(let q=0;q<50;q++){const col=q<25?0:1,row=q%25,xbase=col?590:150,y=390+row*34;
+ const xnum=(xbase-42)/1000*210, top=y/1414*297;
+ const n=document.createElement('div');n.className='item';n.style.left=xnum+'mm';n.style.top=top+'mm';n.innerHTML='<span class="qnum">'+(q+1)+'.</span>';root.append(n);
+ for(let a=0;a<4;a++){const x=(xbase+19+a*38)/1000*210;const el=document.createElement('div');el.className='item';el.style.left=x+'mm';el.style.top=top+'mm';el.innerHTML='<div class="letter">'+ 'ABCD'[a]+'</div><div class="bubble"></div>';root.append(el)}
+}
+</script></body></html>
