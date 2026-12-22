@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17324d"><link rel="manifest" href="manifest.webmanifest">
-<title>PhysicsScan 50</title>
+<title>ScanGrade 50</title>
 <style>
 :root{--navy:#17324d;--blue:#2767a5;--bg:#f3f6f9;--line:#d9e1e8;--ink:#182633;--muted:#647586}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -28,16 +28,16 @@ footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-s
 </style>
 </head>
 <body>
-<header><h1>PhysicsScan 50</h1><p>Paper multiple-choice assessment • 50 questions • A–D</p></header>
+<header><h1>ScanGrade 50</h1><p>Paper multiple-choice assessment • 50 questions • A–D</p></header>
 <main>
 <div class="tabs">
-<button class="tab active" data-tab="setup">Assessment</button><button class="tab" data-tab="scan">Scan</button><button class="tab" data-tab="results">Results</button>
+<button class="tab active" data-tab="setup">Assessment</button><button class="tab" data-tab="roster">Student Roster</button><button class="tab" data-tab="scan">Scan</button><button class="tab" data-tab="results">Results</button>
 </div>
 <section id="setup">
 <div class="card">
 <h2>Create assessment</h2>
-<label for="testName">Assessment name</label><input id="testName" value="Physics Quiz 1" maxlength="80">
-<div class="row"><div><label for="className">Class / section</label><input id="className" placeholder="AP Physics 1 - Period 2"></div><div><label for="points">Points per question</label><input id="points" type="number" min="0.1" max="100" step="0.1" value="1"></div></div>
+<label for="testName">Assessment name</label><input id="testName" value="Assessment 1" maxlength="80">
+<div class="row"><div><label for="className">Class / section</label><input id="className" placeholder="Class / Section"></div><div><label for="points">Points per question</label><input id="points" type="number" min="0.1" max="100" step="0.1" value="1"></div></div>
 <label for="key">Answer key (50 letters, A–D)</label><textarea id="key" placeholder="Example: ABCDABCD..."></textarea>
 <p class="hint">Enter exactly 50 answers. Spaces, commas and line breaks are ignored. You can also enter answers in a sequence such as ABCDABCD...</p>
 <div class="actions"><button id="saveAssessment">Save assessment</button><button class="secondary" id="printSheet">Print blank answer sheet</button></div>
@@ -45,11 +45,35 @@ footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-s
 </div>
 <div class="card"><h2>Current assessment</h2><div id="assessmentSummary" class="muted">No assessment saved yet.</div></div>
 </section>
+
+<section id="roster" class="hidden">
+<div class="card">
+<h2>Student Roster</h2>
+<p class="hint">Create a reusable student list. Select a student before scanning; names and IDs are saved with each result.</p>
+<div class="row">
+ <div><label for="newStudentId">Student ID</label><input id="newStudentId" placeholder="e.g. 10025"></div>
+ <div><label for="newStudentName">Student name</label><input id="newStudentName" placeholder="Last name, First name"></div>
+ <div><label for="newStudentClass">Class / section</label><input id="newStudentClass" placeholder="Class / Section"></div>
+</div>
+<div class="actions"><button id="addStudent">Add student</button><button class="secondary" id="downloadRosterTemplate">Download CSV template</button></div>
+<div class="row" style="margin-top:12px;align-items:end">
+ <div><label for="rosterFile">Import student list (CSV)</label><input id="rosterFile" type="file" accept=".csv,text/csv"></div>
+ <div><button class="secondary" id="exportRoster">Export roster CSV</button></div>
+</div>
+<p class="hint">CSV columns: student_id, name, class. Importing a student ID that already exists updates that student's name and class.</p>
+<div id="rosterStatus" class="hint" aria-live="polite"></div>
+</div>
+<div class="card">
+<div class="row" style="align-items:center"><h2 style="margin:0;flex:1">Students</h2><span id="rosterCount" class="pill">0 students</span></div>
+<div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Student ID</th><th>Name</th><th>Class</th><th></th></tr></thead><tbody id="rosterBody"></tbody></table></div>
+</div>
+</section>
+
 <section id="scan" class="hidden">
 <div class="card">
 <h2>Scan answer sheets</h2>
 <p class="hint">Use a well-lit, flat page. Keep all four black corner markers visible. Place the sheet on a contrasting surface. Each scan is one student.</p>
-<label for="studentName">Student name / ID</label><input id="studentName" placeholder="Enter student name or ID">
+<label for="scanStudent">Select student</label><select id="scanStudent"><option value="">Choose a student from Student Roster</option></select><p class="hint">Add or import students in Student Roster before scanning.</p>
 <div class="actions"><button id="startCamera">Open camera</button><button class="secondary" id="capture" disabled>Capture & scan</button><label class="secondary" style="display:inline-block;padding:11px 14px;border-radius:10px;cursor:pointer">Upload photo<input id="fileInput" type="file" accept="image/*" capture="environment" class="hidden"></label></div>
 <video id="video" class="hidden" autoplay playsinline></video><canvas id="work" class="hidden"></canvas><img id="preview" class="hidden" alt="Captured answer sheet preview">
 <div id="scanStatus" role="status">Save an assessment first, then scan a completed answer sheet.</div>
@@ -65,19 +89,75 @@ footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-s
 <div class="card"><h2>Question analysis</h2><p class="hint">Class accuracy by question, calculated from confirmed saved scans.</p><div id="itemAnalysis" style="overflow:auto"></div></div>
 </section>
 </main>
-<footer>Prototype v0.1 • Data is stored locally in this browser on this device. Export regularly. Do not enter sensitive student information until your school has approved the app and its data practices.</footer>
+<footer>Prototype v0.3 • Roster and results are stored locally in this browser on this device. Export regularly. Do not enter sensitive student information until your school has approved the app and its data practices.</footer>
 <script async src="https://docs.opencv.org/4.x/opencv.js" onload="window.cvReady=true"></script>
 <script>
 const $=id=>document.getElementById(id);
 const STORE='physicsscan50_v1';
 let db=JSON.parse(localStorage.getItem(STORE)||'{"assessment":null,"results":[]}');
+if(!Array.isArray(db.students))db.students=[];
 let stream=null, pending=null;
 const saveDB=()=>localStorage.setItem(STORE,JSON.stringify(db));
 function setStatus(id,msg){$(id).textContent=msg}
 function cleanKey(s){return (s||'').toUpperCase().replace(/[^A-D]/g,'')}
-function switchTab(name){document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));$(name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='results')renderResults();if(name==='setup')renderAssessment()}
+function switchTab(name){document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));$(name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='results')renderResults();if(name==='setup')renderAssessment();if(name==='roster')renderRoster();if(name==='scan')renderStudentSelect()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 function renderAssessment(){let a=db.assessment;$('assessmentSummary').textContent=a?`${a.name} • ${a.className||'No class'} • ${a.key.length} questions • ${a.points} point(s) each`:'No assessment saved yet.';if(a){$('testName').value=a.name;$('className').value=a.className;$('points').value=a.points;$('key').value=a.key.join('')}}
+function renderRoster(){
+ $('rosterCount').textContent=db.students.length+' students';
+ $('rosterBody').innerHTML=db.students.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(st=>`<tr><td>${esc(st.id)}</td><td>${esc(st.name)}</td><td>${esc(st.className||'')}</td><td><button class="secondary" data-remove-student="${esc(st.id)}" style="padding:6px 9px">Remove</button></td></tr>`).join('');
+ $('rosterBody').querySelectorAll('[data-remove-student]').forEach(btn=>btn.onclick=()=>{let id=btn.dataset.removeStudent;let st=db.students.find(x=>x.id===id);if(st&&confirm('Remove '+st.name+' from the roster? Existing saved results will be kept.')){db.students=db.students.filter(x=>x.id!==id);saveDB();renderRoster();renderStudentSelect()}});
+}
+function renderStudentSelect(){
+ let sel=$('scanStudent'),current=sel.value;
+ sel.innerHTML='<option value="">Choose a student from Student Roster</option>'+db.students.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(st=>`<option value="${esc(st.id)}">${esc(st.name)} — ${esc(st.id)}${st.className?' · '+esc(st.className):''}</option>`).join('');
+ if(db.students.some(st=>st.id===current))sel.value=current;
+}
+$('addStudent').onclick=()=>{
+ let id=$('newStudentId').value.trim(),name=$('newStudentName').value.trim(),className=$('newStudentClass').value.trim();
+ if(!id||!name){setStatus('rosterStatus','Student ID and student name are required.');return}
+ let existing=db.students.find(st=>st.id.toLowerCase()===id.toLowerCase());
+ if(existing){existing.name=name;existing.className=className;setStatus('rosterStatus','Existing student updated.');}
+ else{db.students.push({id,name,className});setStatus('rosterStatus','Student added.');}
+ saveDB();$('newStudentId').value='';$('newStudentName').value='';$('newStudentClass').value='';renderRoster();renderStudentSelect();
+};
+function parseCSV(text){
+ let rows=[],row=[],field='',quoted=false;
+ for(let i=0;i<text.length;i++){let ch=text[i],next=text[i+1];
+  if(quoted){if(ch==='"'&&next==='"'){field+='"';i++}else if(ch==='"')quoted=false;else field+=ch}
+  else if(ch==='"')quoted=true;
+  else if(ch===','){row.push(field);field=''}
+  else if(ch==='\n'){row.push(field);rows.push(row);row=[];field=''}
+  else if(ch!=='\r')field+=ch;
+ }
+ if(field.length||row.length){row.push(field);rows.push(row)}
+ return rows;
+}
+$('rosterFile').onchange=async e=>{
+ let file=e.target.files[0];if(!file)return;
+ try{
+  let rows=parseCSV(await file.text());if(!rows.length)throw Error('The CSV file is empty.');
+  let headers=rows.shift().map(x=>x.trim().toLowerCase().replace(/^\ufeff/,''));
+  let idCol=headers.indexOf('student_id');if(idCol<0)idCol=headers.indexOf('id');
+  let nameCol=headers.indexOf('name');let classCol=headers.indexOf('class');
+  if(idCol<0||nameCol<0)throw Error('CSV must contain student_id and name columns.');
+  let added=0,updated=0,skipped=0;
+  rows.forEach(row=>{let id=(row[idCol]||'').trim(),name=(row[nameCol]||'').trim(),className=classCol>=0?(row[classCol]||'').trim():'';
+   if(!id||!name){skipped++;return}
+   let old=db.students.find(st=>st.id.toLowerCase()===id.toLowerCase());
+   if(old){old.name=name;old.className=className;updated++}else{db.students.push({id,name,className});added++}
+  });
+  saveDB();renderRoster();renderStudentSelect();setStatus('rosterStatus',`Import complete: ${added} added, ${updated} updated, ${skipped} skipped.`);
+ }catch(err){setStatus('rosterStatus','Import failed: '+err.message)}
+ e.target.value='';
+};
+function csvDownload(filename,rows){
+ let csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ download(filename,'\\ufeff'+csv,'text/csv;charset=utf-8');
+}
+$('downloadRosterTemplate').onclick=()=>csvDownload('ScanGrade50-roster-template.csv',[['student_id','name','class'],['10001','Alex Chen','Class / Section'],['10002','Jordan Lee','Class / Section']]);
+$('exportRoster').onclick=()=>csvDownload('ScanGrade50-student-roster.csv',[['student_id','name','class'],...db.students.map(st=>[st.id,st.name,st.className||''])]);
+
 $('saveAssessment').onclick=()=>{let key=cleanKey($('key').value);if(key.length!==50){setStatus('setupStatus',`Please enter exactly 50 valid answers (A–D). Found ${key.length}.`);return}db.assessment={name:$('testName').value.trim()||'Untitled assessment',className:$('className').value.trim(),points:Math.max(.1,Number($('points').value)||1),key};saveDB();setStatus('setupStatus','Assessment saved. You can now scan answer sheets.');renderAssessment()};
 $('printSheet').onclick=()=>{if(!db.assessment){setStatus('setupStatus','Save an assessment first.');return}window.open('answer-sheet.html','_blank')};
 function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').classList.add('hidden');$('capture').disabled=true}
@@ -114,14 +194,14 @@ function readBubbles(canvas){
  return answers;
 }
 function showReview(answers){pending=answers;let list=$('reviewList');list.innerHTML='';answers.forEach((r,i)=>{let row=document.createElement('div');row.className='reviewrow';let n=document.createElement('b');n.textContent='Q'+r.q;let select=document.createElement('select');select.innerHTML='<option value="">Blank / unclear</option>'+['A','B','C','D'].map(x=>`<option value="${x}">${x}</option>`).join('');select.value=r.answer;select.dataset.i=i;let status=document.createElement('span');status.className='muted';status.textContent=r.issue?(r.issue==='multiple'?'Multiple marks':r.issue==='blank'?'No mark':'Check mark'):'Detected';row.append(n,select,status);list.append(row)});$('reviewCard').classList.remove('hidden');setStatus('scanStatus','Scan complete. Review answers before saving.');}
-$('saveResult').onclick=()=>{if(!db.assessment||!pending)return;let detected=[...$('reviewList').querySelectorAll('select')].map((s,i)=>({q:i+1,answer:s.value}));let name=$('studentName').value.trim()||'Unnamed student';let key=db.assessment.key,correct=detected.filter(x=>x.answer&&x.answer===key[x.q-1]).length,answered=detected.filter(x=>x.answer).length,score=correct*db.assessment.points;db.results.push({name,answers:detected,correct,answered,score,total:50*db.assessment.points,percent:correct/50*100,date:new Date().toISOString(),assessment:db.assessment.name});saveDB();pending=null;$('reviewCard').classList.add('hidden');$('studentName').value='';$('preview').classList.add('hidden');setStatus('scanStatus',`Saved ${name}: ${correct}/50 correct (${(correct/50*100).toFixed(1)}%).`);};
+$('saveResult').onclick=()=>{if(!db.assessment||!pending)return;let detected=[...$('reviewList').querySelectorAll('select')].map((s,i)=>({q:i+1,answer:s.value}));let student=db.students.find(st=>st.id===$('scanStudent').value);if(!student){setStatus('scanStatus','Please select a student from Student Roster before saving.');return}let name=student.name;let key=db.assessment.key,correct=detected.filter(x=>x.answer&&x.answer===key[x.q-1]).length,answered=detected.filter(x=>x.answer).length,score=correct*db.assessment.points;db.results.push({studentId:student.id,name,className:student.className||'',answers:detected,correct,answered,score,total:50*db.assessment.points,percent:correct/50*100,date:new Date().toISOString(),assessment:db.assessment.name});saveDB();pending=null;$('reviewCard').classList.add('hidden');$('preview').classList.add('hidden');setStatus('scanStatus',`Saved ${name} (${student.id}): ${correct}/50 correct (${(correct/50*100).toFixed(1)}%).`);};
 $('rescan').onclick=()=>{$('reviewCard').classList.add('hidden');pending=null;setStatus('scanStatus','Ready for the next student.')};
 function renderResults(){let a=db.assessment,rs=db.results;if(!a){$('resultStats').innerHTML='<p class="muted">Create an assessment first.</p>';$('resultsBody').innerHTML='';return}let avg=rs.length?rs.reduce((s,r)=>s+r.percent,0)/rs.length:0;$('resultStats').innerHTML=`<div class="stat"><b>${rs.length}</b><span>Scans saved</span></div><div class="stat"><b>${avg.toFixed(1)}%</b><span>Class average</span></div><div class="stat"><b>${rs.length?Math.max(...rs.map(r=>r.percent)).toFixed(1):'—'}%</b><span>Highest score</span></div>`;$('resultsBody').innerHTML=rs.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.score.toFixed(1)}/${r.total.toFixed(1)}</td><td>${r.percent.toFixed(1)}%</td><td>${r.correct}/50</td><td>${new Date(r.date).toLocaleDateString()}</td></tr>`).join('');let html='<table><thead><tr><th>Question</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody>';for(let q=1;q<=50;q++){let n=rs.filter(r=>r.answers[q-1]?.answer===a.key[q-1]).length;html+=`<tr><td>${q}</td><td>${n}/${rs.length}</td><td>${rs.length?(n/rs.length*100).toFixed(1)+'%':'—'}</td></tr>`} $('itemAnalysis').innerHTML=html+'</tbody></table>'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('exportCsv').onclick=()=>{let rows=[['Student','Assessment','Correct','Answered','Score','Total','Percent','Date',...Array.from({length:50},(_,i)=>'Q'+(i+1))]];db.results.forEach(r=>rows.push([r.name,r.assessment,r.correct,r.answered,r.score,r.total,r.percent.toFixed(1),r.date,...r.answers.map(x=>x.answer)]));let csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('physicsscan50-results.csv',csv,'text/csv')};
+$('exportCsv').onclick=()=>{let rows=[['Student ID','Student','Class','Assessment','Correct','Answered','Score','Total','Percent','Date',...Array.from({length:50},(_,i)=>'Q'+(i+1))]];db.results.forEach(r=>rows.push([r.studentId||'',r.name,r.className||'',r.assessment,r.correct,r.answered,r.score,r.total,r.percent.toFixed(1),r.date,...r.answers.map(x=>x.answer)]));let csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('physicsscan50-results.csv',csv,'text/csv')};
 function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 $('clearResults').onclick=()=>{if(confirm('Delete all saved scan results on this device?')){db.results=[];saveDB();renderResults()}}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-renderAssessment();
+renderAssessment();renderRoster();renderStudentSelect();
 </script>
 </body></html>

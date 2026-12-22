@@ -1,4 +1,4 @@
-# Scan 50 — prototype v0.1
+# ScanGrade 50 — prototype v0.1
 
 ## Included
 - `index.html`: PWA-style teacher app (assessment setup, camera/photo scan, answer review, scoring, CSV export).
@@ -21,3 +21,20 @@ Then open `http://localhost:8000` on a computer. For iPhone use an HTTPS host, o
 
 ## Next validation step
 Print the answer sheet at 100% / actual size (do not fit to page), fill a few samples with pencil and pen, photograph them on an iPhone, and compare detections with the marks. Tune registration and bubble thresholds before classroom use.
+
+
+## v0.3 Student Roster update
+- Added a reusable Student Roster section.
+- Add students manually using Student ID, name, and class/section.
+- Import/export roster CSV (`student_id,name,class`).
+- During scanning, select a student from the roster instead of typing the name every time.
+- Saved results now retain Student ID and class snapshots.
+- Existing assessment and results in the same browser localStorage are preserved; the roster starts empty and must be imported or entered.
+- Data remains local to the browser/device; this version does not sync rosters between devices.
+
+
+## v0.4 First-release scope
+- This first release is intentionally fixed at exactly 50 multiple-choice questions.
+- Each question has four options: A, B, C, and D.
+- The app is course-neutral and can be used for any subject that uses this answer format.
+- The Student Roster, CSV import/export, scan review, grading, and result reporting remain included.
