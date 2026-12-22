@@ -1,4 +1,4 @@
-# ScanGrade 50 v0.9 — Auto Continuous Phone Scanning
+# ScanGrade 50 — Auto Continuous Phone Scanning
 
 ## Phone workflow
 1. Open the same assessment and roster as the computer.
