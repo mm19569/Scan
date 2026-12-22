@@ -1,40 +1,27 @@
-# ScanGrade 50 — prototype v0.1
+# ScanGrade 50 v0.9 — Auto Continuous Phone Scanning
 
-## Included
-- `index.html`: PWA-style teacher app (assessment setup, camera/photo scan, answer review, scoring, CSV export).
-- `answer-sheet.html`: printable A4 50-question answer sheet, A–D, with four registration markers.
-- `manifest.webmanifest` and `sw.js`: installability and same-origin shell caching.
+## Phone workflow
+1. Open the same assessment and roster as the computer.
+2. Open Batch Transfer.
+3. Choose the first student in the class roster.
+4. Tap **Start continuous scanning** once.
+5. Open the camera and capture each student's answer sheet in roster order.
+6. After each capture is added, the app automatically advances to the next student and displays their name and ID.
+7. Continue until the app reports that all students have been processed.
+8. Create the ZIP or use Send ZIP from phone (AirDrop on iPhone/Mac).
 
-## Run
-Serve this folder over HTTPS (or `http://localhost`) because camera access and service workers require a secure context. For example:
-`python -m http.server 8000`
-Then open `http://localhost:8000` on a computer. For iPhone use an HTTPS host, open the URL in Safari, and choose Share → Add to Home Screen.
+You can also choose a photo from the photo library; it advances the roster after the photo is added. The session does not perform optical recognition on the phone.
 
-## Important prototype limitations
-- The first version is a controlled prototype, not a production-grade or validated grading system.
-- OpenCV.js currently loads from the OpenCV public CDN; first load requires internet.
-- Scanning expects the supplied answer sheet, all four corner markers visible, a flat page, and reasonably even lighting.
-- Detected answers must be reviewed before saving. The bubble thresholds need testing against real printed sheets, printers, pens, phones, and camera angles.
-- Student records are stored in browser localStorage on the current device only. There is no login, cloud sync, encryption, backup, roster import, or FERPA/COPPA review.
-- The answer sheet includes handwritten name/ID fields; for now the teacher enters the student identifier in the app after each scan.
-- This prototype does not read handwritten names or IDs, nor does it support multiple-choice questions with more than one correct answer.
+## Computer workflow
+1. Open the same class assessment on the computer.
+2. In Batch Transfer, select the ZIP from the phone.
+3. Click Import ZIP and grade all sheets.
+4. The computer performs optical mark recognition, matches student IDs, scores all valid sheets and reports failures.
 
-## Next validation step
-Print the answer sheet at 100% / actual size (do not fit to page), fill a few samples with pencil and pen, photograph them on an iPhone, and compare detections with the marks. Tune registration and bubble thresholds before classroom use.
-
-
-## v0.3 Student Roster update
-- Added a reusable Student Roster section.
-- Add students manually using Student ID, name, and class/section.
-- Import/export roster CSV (`student_id,name,class`).
-- During scanning, select a student from the roster instead of typing the name every time.
-- Saved results now retain Student ID and class snapshots.
-- Existing assessment and results in the same browser localStorage are preserved; the roster starts empty and must be imported or entered.
-- Data remains local to the browser/device; this version does not sync rosters between devices.
-
-
-## v0.4 First-release scope
-- This first release is intentionally fixed at exactly 50 multiple-choice questions.
-- Each question has four options: A, B, C, and D.
-- The app is course-neutral and can be used for any subject that uses this answer format.
-- The Student Roster, CSV import/export, scan review, grading, and result reporting remain included.
+## Controls and safeguards
+- Start from any student in the selected class, useful when continuing partway through a roster.
+- End session stops auto-advance but keeps the captured batch.
+- Removing a queued image does not rewind the roster; start a new session at the desired student if you need to retake it.
+- Keep phone and computer roster/assessment versions aligned.
+- No cloud accounts or server are used. Data remains local to each browser.
+- ZIP packaging requires JSZip CDN; image recognition on the computer requires OpenCV.js CDN on first load.

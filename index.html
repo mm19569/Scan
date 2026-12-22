@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17324d"><link rel="manifest" href="manifest.webmanifest">
-<title>ScanGrade 50</title>
+<title>ScanGrade 50</title><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 :root{--navy:#17324d;--blue:#2767a5;--bg:#f3f6f9;--line:#d9e1e8;--ink:#182633;--muted:#647586}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -31,16 +31,16 @@ footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-s
 <header><h1>ScanGrade 50</h1><p>Paper multiple-choice assessment • 50 questions • A–D</p></header>
 <main>
 <div class="tabs">
-<button class="tab active" data-tab="setup">Assessment</button><button class="tab" data-tab="roster">Student Roster</button><button class="tab" data-tab="scan">Scan</button><button class="tab" data-tab="results">Results</button>
+<button class="tab active" data-tab="setup">Assessment</button><button class="tab" data-tab="roster">Student Roster</button><button class="tab" data-tab="scan">Scan</button><button class="tab" data-tab="results">Results</button><button class="tab" data-tab="history">Student History</button><button class="tab" data-tab="items">Item Analysis</button><button class="tab" data-tab="compare">Class Comparison</button><button class="tab" data-tab="transfer">Batch Transfer</button>
 </div>
 <section id="setup">
 <div class="card">
 <h2>Create assessment</h2>
 <label for="testName">Assessment name</label><input id="testName" value="Assessment 1" maxlength="80">
-<div class="row"><div><label for="className">Class / section</label><input id="className" placeholder="Class / Section"></div><div><label for="points">Points per question</label><input id="points" type="number" min="0.1" max="100" step="0.1" value="1"></div></div>
+<div class="row"><div><label for="className">Class / section</label><select id="className"><option value="">Select a class</option></select></div><div><label for="points">Points per question</label><input id="points" type="number" min="0.1" max="100" step="0.1" value="1"></div></div>
 <label for="key">Answer key (50 letters, A–D)</label><textarea id="key" placeholder="Example: ABCDABCD..."></textarea>
 <p class="hint">Enter exactly 50 answers. Spaces, commas and line breaks are ignored. You can also enter answers in a sequence such as ABCDABCD...</p>
-<div class="actions"><button id="saveAssessment">Save assessment</button><button class="secondary" id="printSheet">Print blank answer sheet</button></div>
+<div class="row"><div><label for="savedAssessment">Saved assessments</label><select id="savedAssessment"><option value="">New assessment</option></select></div></div><div class="actions"><button id="saveAssessment">Save assessment</button><button class="secondary" id="printSheet">Print blank answer sheet</button></div>
 <div id="setupStatus" class="hint" aria-live="polite"></div>
 </div>
 <div class="card"><h2>Current assessment</h2><div id="assessmentSummary" class="muted">No assessment saved yet.</div></div>
@@ -53,7 +53,7 @@ footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-s
 <div class="row">
  <div><label for="newStudentId">Student ID</label><input id="newStudentId" placeholder="e.g. 10025"></div>
  <div><label for="newStudentName">Student name</label><input id="newStudentName" placeholder="Last name, First name"></div>
- <div><label for="newStudentClass">Class / section</label><input id="newStudentClass" placeholder="Class / Section"></div>
+ <div><label for="newStudentClass">Class / section</label><input id="newStudentClass" placeholder="e.g. Period 2"></div>
 </div>
 <div class="actions"><button id="addStudent">Add student</button><button class="secondary" id="downloadRosterTemplate">Download CSV template</button></div>
 <div class="row" style="margin-top:12px;align-items:end">
@@ -73,7 +73,7 @@ footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-s
 <div class="card">
 <h2>Scan answer sheets</h2>
 <p class="hint">Use a well-lit, flat page. Keep all four black corner markers visible. Place the sheet on a contrasting surface. Each scan is one student.</p>
-<label for="scanStudent">Select student</label><select id="scanStudent"><option value="">Choose a student from Student Roster</option></select><p class="hint">Add or import students in Student Roster before scanning.</p>
+<label for="scanStudent">Student (from selected assessment class)</label><select id="scanStudent"><option value="">Choose a student</option></select><p class="hint">The active assessment determines the class roster.</p>
 <div class="actions"><button id="startCamera">Open camera</button><button class="secondary" id="capture" disabled>Capture & scan</button><label class="secondary" style="display:inline-block;padding:11px 14px;border-radius:10px;cursor:pointer">Upload photo<input id="fileInput" type="file" accept="image/*" capture="environment" class="hidden"></label></div>
 <video id="video" class="hidden" autoplay playsinline></video><canvas id="work" class="hidden"></canvas><img id="preview" class="hidden" alt="Captured answer sheet preview">
 <div id="scanStatus" role="status">Save an assessment first, then scan a completed answer sheet.</div>
@@ -85,34 +85,91 @@ footer{max-width:980px;margin:auto;padding:0 16px 28px;color:var(--muted);font-s
 </div>
 </section>
 <section id="results" class="hidden">
-<div class="card"><h2>Assessment results</h2><div id="resultStats" class="statgrid"></div><div class="actions"><button id="exportCsv">Export CSV</button><button class="secondary" id="clearResults">Clear saved results</button></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Student</th><th>Score</th><th>Percent</th><th>Correct</th><th>Date</th></tr></thead><tbody id="resultsBody"></tbody></table></div></div>
+<div class="card"><h2>Assessment results</h2><div class="row"><div><label for="filterClass">Class</label><select id="filterClass"><option value="">All classes</option></select></div><div><label for="filterAssessment">Assessment</label><select id="filterAssessment"><option value="">All assessments</option></select></div><div><label for="filterStudent">Student</label><select id="filterStudent"><option value="">All students</option></select></div></div><div id="resultStats" class="statgrid"></div><div class="actions"><button id="exportCsv">Export Excel (.xlsx)</button><button class="secondary" id="exportCsvOnly">Export CSV</button><button class="secondary" id="clearResults">Clear saved results</button></div><div style="overflow:auto;margin-top:12px"><table><thead><tr><th>Student ID</th><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Percent</th><th>Correct</th><th>Date</th></tr></thead><tbody id="resultsBody"></tbody></table></div></div>
 <div class="card"><h2>Question analysis</h2><p class="hint">Class accuracy by question, calculated from confirmed saved scans.</p><div id="itemAnalysis" style="overflow:auto"></div></div>
 </section>
+
+<section id="history" class="hidden">
+ <div class="card">
+  <h2>Student Performance History</h2>
+  <p class="hint">View a student's results across all saved assessments, ordered by date.</p>
+  <label for="historyStudent">Student</label><select id="historyStudent"><option value="">Select a student</option></select>
+  <div id="historyStats" class="statgrid"></div>
+  <div id="historyTable" style="overflow:auto;margin-top:12px"></div>
+ </div>
+</section>
+<section id="items" class="hidden">
+ <div class="card">
+  <h2>Item Analysis</h2>
+  <p class="hint">Review question accuracy, incorrect responses, and the distribution of selected options A–D. Blank responses are counted separately.</p>
+  <label for="itemAssessment">Assessment</label><select id="itemAssessment"><option value="">Select an assessment</option></select>
+  <div id="itemSummary" class="statgrid"></div>
+  <div id="itemTable" style="overflow:auto;margin-top:12px"></div>
+ </div>
+</section>
+<section id="compare" class="hidden">
+ <div class="card">
+  <h2>Class Comparison</h2>
+  <p class="hint">Compare class averages for one assessment. Only classes with a matching assessment name are included.</p>
+  <label for="compareAssessment">Assessment name</label><select id="compareAssessment"><option value="">Select an assessment</option></select>
+  <div id="compareStats" class="statgrid"></div>
+  <div id="compareTable" style="overflow:auto;margin-top:12px"></div>
+ </div>
+</section>
+
+
+<section id="transfer" class="hidden">
+ <div class="card">
+  <h2>Phone → Computer Batch Transfer</h2>
+  <p class="hint">Use the same assessment and roster on the phone and computer. Start a class scanning session once. Scan students in roster order: after each capture, ScanGrade automatically advances to the next student. Then send the ZIP to the computer for batch grading.</p>
+  <div class="pill">Phone workflow</div>
+  <label for="batchStudent">Starting student</label><select id="batchStudent"><option value="">Choose first student</option></select>
+  <div class="actions"><button id="startBatchSession">Start continuous scanning</button><button class="secondary" id="endBatchSession">End session</button></div>
+  <div id="batchCurrentStudent" class="stat" style="margin:10px 0">No scanning session started.</div>
+  <div class="actions"><button id="batchCamera">Open camera</button><button class="secondary" id="batchCapture" disabled>Capture sheet</button><label class="secondary" style="display:inline-block;padding:11px 14px;border-radius:10px;cursor:pointer">Choose photo<input id="batchPhoto" type="file" accept="image/*" capture="environment" class="hidden"></label></div>
+  <video id="batchVideo" class="hidden" autoplay playsinline></video>
+  <canvas id="batchCanvas" class="hidden"></canvas>
+  <div id="batchStatus" class="hint">0 sheets queued.</div>
+  <div id="batchQueue" style="overflow:auto"></div>
+  <div class="actions"><button id="downloadBatch">Create transfer ZIP</button><button class="secondary" id="shareBatch">Send ZIP from phone</button><button class="secondary" id="clearBatch">Clear phone batch</button></div>
+  <p class="hint">On iPhone, “Send ZIP from phone” opens the iOS Share Sheet when supported; choose AirDrop to send the ZIP to your Mac. Otherwise create the ZIP and send it through Files, email, or another approved transfer method.</p>
+ </div>
+ <div class="card">
+  <div class="pill">Computer workflow</div>
+  <h2>Import batch and grade</h2>
+  <p class="hint">On the computer, select the ZIP created by the phone. ScanGrade will read each image, match the Student ID from the batch manifest, grade it against the selected assessment, and add results to the gradebook. Review failed scans separately.</p>
+  <label for="batchZip">Phone transfer ZIP</label><input id="batchZip" type="file" accept=".zip,application/zip">
+  <div class="actions"><button id="importBatch">Import ZIP and grade all sheets</button></div>
+  <div id="importStatus" class="hint" aria-live="polite"></div>
+  <div id="importReport" style="overflow:auto"></div>
+ </div>
+</section>
 </main>
-<footer>Prototype v0.3 • Roster and results are stored locally in this browser on this device. Export regularly. Do not enter sensitive student information until your school has approved the app and its data practices.</footer>
+<footer>Version 0.9 • Roster-ordered continuous phone scanning and computer batch grading. Local transfer; no cloud account. in this browser on this device. Export regularly. Do not enter sensitive student information until your school has approved the app and its data practices.</footer>
 <script async src="https://docs.opencv.org/4.x/opencv.js" onload="window.cvReady=true"></script>
 <script>
 const $=id=>document.getElementById(id);
 const STORE='physicsscan50_v1';
 let db=JSON.parse(localStorage.getItem(STORE)||'{"assessment":null,"results":[]}');
-if(!Array.isArray(db.students))db.students=[];
+if(!Array.isArray(db.students))db.students=[];if(!Array.isArray(db.assessments))db.assessments=[];if(db.assessment&&!db.assessments.some(a=>a.id===db.assessment.id))db.assessments.push(db.assessment);
 let stream=null, pending=null;
 const saveDB=()=>localStorage.setItem(STORE,JSON.stringify(db));
 function setStatus(id,msg){$(id).textContent=msg}
 function cleanKey(s){return (s||'').toUpperCase().replace(/[^A-D]/g,'')}
-function switchTab(name){document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));$(name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='results')renderResults();if(name==='setup')renderAssessment();if(name==='roster')renderRoster();if(name==='scan')renderStudentSelect()}
+function switchTab(name){document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));$(name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='results')renderResults();if(name==='setup')renderAssessment();if(name==='roster')renderRoster();if(name==='scan')renderStudentSelect();if(name==='history')renderHistory();if(name==='items')renderItemAnalysis();if(name==='compare')renderClassComparison();if(name==='transfer')renderBatchTransfer();}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-function renderAssessment(){let a=db.assessment;$('assessmentSummary').textContent=a?`${a.name} • ${a.className||'No class'} • ${a.key.length} questions • ${a.points} point(s) each`:'No assessment saved yet.';if(a){$('testName').value=a.name;$('className').value=a.className;$('points').value=a.points;$('key').value=a.key.join('')}}
+
+function classNames(){return [...new Set(db.students.map(st=>(st.className||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
+function fillClassSelect(id,all=false,selected=''){let el=$(id),vals=classNames();el.innerHTML=(all?'<option value="">All classes</option>':'<option value="">Select a class</option>')+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');if(vals.includes(selected))el.value=selected}
+function renderAssessmentList(){let el=$('savedAssessment'),id=db.assessment?.id||'';el.innerHTML='<option value="">New assessment</option>'+db.assessments.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} — ${esc(a.className||'')}</option>`).join('');el.value=id}
+$('savedAssessment').onchange=()=>{let a=db.assessments.find(x=>x.id===$('savedAssessment').value);db.assessment=a||null;saveDB();renderAssessment();renderStudentSelect()};
+function renderAssessment(){fillClassSelect('className',false,db.assessment?.className||'');let a=db.assessment;$('assessmentSummary').textContent=a?`${a.name} • ${a.className||'No class'} • ${a.key.length} questions • ${a.points} point(s) each`:'No assessment saved yet.';if(a){$('testName').value=a.name;$('className').value=a.className||'';$('points').value=a.points;$('key').value=a.key.join('')}renderAssessmentList()}
 function renderRoster(){
  $('rosterCount').textContent=db.students.length+' students';
  $('rosterBody').innerHTML=db.students.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(st=>`<tr><td>${esc(st.id)}</td><td>${esc(st.name)}</td><td>${esc(st.className||'')}</td><td><button class="secondary" data-remove-student="${esc(st.id)}" style="padding:6px 9px">Remove</button></td></tr>`).join('');
  $('rosterBody').querySelectorAll('[data-remove-student]').forEach(btn=>btn.onclick=()=>{let id=btn.dataset.removeStudent;let st=db.students.find(x=>x.id===id);if(st&&confirm('Remove '+st.name+' from the roster? Existing saved results will be kept.')){db.students=db.students.filter(x=>x.id!==id);saveDB();renderRoster();renderStudentSelect()}});
 }
-function renderStudentSelect(){
- let sel=$('scanStudent'),current=sel.value;
- sel.innerHTML='<option value="">Choose a student from Student Roster</option>'+db.students.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(st=>`<option value="${esc(st.id)}">${esc(st.name)} — ${esc(st.id)}${st.className?' · '+esc(st.className):''}</option>`).join('');
- if(db.students.some(st=>st.id===current))sel.value=current;
-}
+function renderStudentSelect(){let sel=$('scanStudent'),current=sel.value,cls=db.assessment?.className||'';let list=db.students.filter(st=>(st.className||'')===cls).sort((a,b)=>a.name.localeCompare(b.name));sel.innerHTML='<option value="">Choose a student</option>'+list.map(st=>`<option value="${esc(st.id)}">${esc(st.name)} — ${esc(st.id)}</option>`).join('');if(list.some(st=>st.id===current))sel.value=current}
 $('addStudent').onclick=()=>{
  let id=$('newStudentId').value.trim(),name=$('newStudentName').value.trim(),className=$('newStudentClass').value.trim();
  if(!id||!name){setStatus('rosterStatus','Student ID and student name are required.');return}
@@ -158,7 +215,7 @@ function csvDownload(filename,rows){
 $('downloadRosterTemplate').onclick=()=>csvDownload('ScanGrade50-roster-template.csv',[['student_id','name','class'],['10001','Alex Chen','Class / Section'],['10002','Jordan Lee','Class / Section']]);
 $('exportRoster').onclick=()=>csvDownload('ScanGrade50-student-roster.csv',[['student_id','name','class'],...db.students.map(st=>[st.id,st.name,st.className||''])]);
 
-$('saveAssessment').onclick=()=>{let key=cleanKey($('key').value);if(key.length!==50){setStatus('setupStatus',`Please enter exactly 50 valid answers (A–D). Found ${key.length}.`);return}db.assessment={name:$('testName').value.trim()||'Untitled assessment',className:$('className').value.trim(),points:Math.max(.1,Number($('points').value)||1),key};saveDB();setStatus('setupStatus','Assessment saved. You can now scan answer sheets.');renderAssessment()};
+$('saveAssessment').onclick=()=>{let key=cleanKey($('key').value),cls=$('className').value;if(!cls){setStatus('setupStatus','Select a class. Add/import students with class assignments first.');return}if(key.length!==50){setStatus('setupStatus',`Please enter exactly 50 valid answers (A–D). Found ${key.length}.`);return}let name=$('testName').value.trim()||'Untitled assessment',old=db.assessments.find(x=>x.name===name&&x.className===cls),a={id:old?.id||('a'+Date.now()),name,className:cls,points:Math.max(.1,Number($('points').value)||1),key};if(old)Object.assign(old,a);else db.assessments.push(a);db.assessment=a;saveDB();renderAssessment();renderStudentSelect();setStatus('setupStatus',`Saved "${name}" for ${cls}.`)};
 $('printSheet').onclick=()=>{if(!db.assessment){setStatus('setupStatus','Save an assessment first.');return}window.open('answer-sheet.html','_blank')};
 function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').classList.add('hidden');$('capture').disabled=true}
 $('startCamera').onclick=async()=>{try{if(!db.assessment){setStatus('scanStatus','Save an assessment first.');return}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('video').srcObject=stream;$('video').classList.remove('hidden');$('preview').classList.add('hidden');$('capture').disabled=false;setStatus('scanStatus','Camera ready. Align the four corner markers and capture.')}catch(e){setStatus('scanStatus','Could not open camera. Use Upload photo instead. '+e.message)}};
@@ -194,11 +251,194 @@ function readBubbles(canvas){
  return answers;
 }
 function showReview(answers){pending=answers;let list=$('reviewList');list.innerHTML='';answers.forEach((r,i)=>{let row=document.createElement('div');row.className='reviewrow';let n=document.createElement('b');n.textContent='Q'+r.q;let select=document.createElement('select');select.innerHTML='<option value="">Blank / unclear</option>'+['A','B','C','D'].map(x=>`<option value="${x}">${x}</option>`).join('');select.value=r.answer;select.dataset.i=i;let status=document.createElement('span');status.className='muted';status.textContent=r.issue?(r.issue==='multiple'?'Multiple marks':r.issue==='blank'?'No mark':'Check mark'):'Detected';row.append(n,select,status);list.append(row)});$('reviewCard').classList.remove('hidden');setStatus('scanStatus','Scan complete. Review answers before saving.');}
-$('saveResult').onclick=()=>{if(!db.assessment||!pending)return;let detected=[...$('reviewList').querySelectorAll('select')].map((s,i)=>({q:i+1,answer:s.value}));let student=db.students.find(st=>st.id===$('scanStudent').value);if(!student){setStatus('scanStatus','Please select a student from Student Roster before saving.');return}let name=student.name;let key=db.assessment.key,correct=detected.filter(x=>x.answer&&x.answer===key[x.q-1]).length,answered=detected.filter(x=>x.answer).length,score=correct*db.assessment.points;db.results.push({studentId:student.id,name,className:student.className||'',answers:detected,correct,answered,score,total:50*db.assessment.points,percent:correct/50*100,date:new Date().toISOString(),assessment:db.assessment.name});saveDB();pending=null;$('reviewCard').classList.add('hidden');$('preview').classList.add('hidden');setStatus('scanStatus',`Saved ${name} (${student.id}): ${correct}/50 correct (${(correct/50*100).toFixed(1)}%).`);};
+$('saveResult').onclick=()=>{if(!db.assessment||!pending)return;let detected=[...$('reviewList').querySelectorAll('select')].map((s,i)=>({q:i+1,answer:s.value}));let student=db.students.find(st=>st.id===$('scanStudent').value);if(!student||student.className!==db.assessment.className){setStatus('scanStatus','Select a student from the active assessment class.');return}let name=student.name;let key=db.assessment.key,correct=detected.filter(x=>x.answer&&x.answer===key[x.q-1]).length,answered=detected.filter(x=>x.answer).length,score=correct*db.assessment.points;db.results.push({studentId:student.id,name,className:student.className||'',answers:detected,correct,answered,score,total:50*db.assessment.points,percent:correct/50*100,date:new Date().toISOString(),assessment:db.assessment.name,assessmentId:db.assessment.id,className:db.assessment.className});saveDB();pending=null;$('reviewCard').classList.add('hidden');$('preview').classList.add('hidden');setStatus('scanStatus',`Saved ${name} (${student.id}): ${correct}/50 correct (${(correct/50*100).toFixed(1)}%).`);};
 $('rescan').onclick=()=>{$('reviewCard').classList.add('hidden');pending=null;setStatus('scanStatus','Ready for the next student.')};
-function renderResults(){let a=db.assessment,rs=db.results;if(!a){$('resultStats').innerHTML='<p class="muted">Create an assessment first.</p>';$('resultsBody').innerHTML='';return}let avg=rs.length?rs.reduce((s,r)=>s+r.percent,0)/rs.length:0;$('resultStats').innerHTML=`<div class="stat"><b>${rs.length}</b><span>Scans saved</span></div><div class="stat"><b>${avg.toFixed(1)}%</b><span>Class average</span></div><div class="stat"><b>${rs.length?Math.max(...rs.map(r=>r.percent)).toFixed(1):'—'}%</b><span>Highest score</span></div>`;$('resultsBody').innerHTML=rs.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.score.toFixed(1)}/${r.total.toFixed(1)}</td><td>${r.percent.toFixed(1)}%</td><td>${r.correct}/50</td><td>${new Date(r.date).toLocaleDateString()}</td></tr>`).join('');let html='<table><thead><tr><th>Question</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody>';for(let q=1;q<=50;q++){let n=rs.filter(r=>r.answers[q-1]?.answer===a.key[q-1]).length;html+=`<tr><td>${q}</td><td>${n}/${rs.length}</td><td>${rs.length?(n/rs.length*100).toFixed(1)+'%':'—'}</td></tr>`} $('itemAnalysis').innerHTML=html+'</tbody></table>'}
+function renderResults(){fillClassSelect('filterClass',true,$('filterClass').value);let cls=$('filterClass').value,assess=db.assessments.filter(a=>!cls||a.className===cls),asel=$('filterAssessment'),old=asel.value;asel.innerHTML='<option value="">All assessments</option>'+assess.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} — ${esc(a.className)}</option>`).join('');if(assess.some(a=>a.id===old))asel.value=old;let rows=db.results.filter(r=>(!cls||r.className===cls)&&(!$('filterAssessment').value||r.assessmentId===$('filterAssessment').value));let students=[...new Map(rows.map(r=>[r.studentId,{id:r.studentId,name:r.name}])).values()],fs=$('filterStudent'),oldS=fs.value;fs.innerHTML='<option value="">All students</option>'+students.map(x=>`<option value="${esc(x.id||'')}">${esc(x.name)} (${esc(x.id||'')})</option>`).join('');if(students.some(x=>x.id===oldS))fs.value=oldS;rows=rows.filter(r=>!fs.value||r.studentId===fs.value);let avg=rows.length?rows.reduce((n,r)=>n+r.percent,0)/rows.length:0;$('resultStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>Results</span></div><div class="stat"><b>${avg.toFixed(1)}%</b><span>Average</span></div><div class="stat"><b>${rows.length?Math.max(...rows.map(r=>r.percent)).toFixed(1):'—'}%</b><span>Highest</span></div>`;$('resultsBody').innerHTML=rows.map(r=>`<tr><td>${esc(r.studentId||'')}</td><td>${esc(r.name)}</td><td>${esc(r.className||'')}</td><td>${esc(r.assessment)}</td><td>${r.score.toFixed(1)}/${r.total.toFixed(1)}</td><td>${r.percent.toFixed(1)}%</td><td>${r.correct}/50</td><td>${new Date(r.date).toLocaleDateString()}</td></tr>`).join('');let active=db.assessments.find(a=>a.id===$('filterAssessment').value)||db.assessment,cohort=active?rows.filter(r=>r.assessmentId===active.id):[];let html='<table><thead><tr><th>Question</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody>';if(active){for(let q=1;q<=50;q++){let n=cohort.filter(r=>r.answers[q-1]?.answer===active.key[q-1]).length;html+=`<tr><td>${q}</td><td>${n}/${cohort.length}</td><td>${cohort.length?(n/cohort.length*100).toFixed(1)+'%':'—'}</td></tr>`}}$('itemAnalysis').innerHTML=html+'</tbody></table>'}
+['filterClass','filterAssessment','filterStudent'].forEach(id=>$(id).onchange=()=>renderResults());
+
+
+function fillStudentHistorySelect(){
+ let el=$('historyStudent'),old=el.value;
+ let map=new Map();
+ db.students.forEach(st=>map.set(st.id,{id:st.id,name:st.name,className:st.className||''}));
+ db.results.forEach(r=>{if(r.studentId&&!map.has(r.studentId))map.set(r.studentId,{id:r.studentId,name:r.name,className:r.className||''})});
+ el.innerHTML='<option value="">Select a student</option>'+[...map.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(st=>`<option value="${esc(st.id)}">${esc(st.name)} — ${esc(st.id)}${st.className?' · '+esc(st.className):''}</option>`).join('');
+ if(map.has(old))el.value=old;
+}
+function renderHistory(){
+ fillStudentHistorySelect();
+ let id=$('historyStudent').value,rows=db.results.filter(r=>r.studentId===id).sort((a,b)=>new Date(a.date)-new Date(b.date));
+ if(!id){$('historyStats').innerHTML='';$('historyTable').innerHTML='<p class="muted">Select a student to view their performance history.</p>';return}
+ let avg=rows.length?rows.reduce((n,r)=>n+r.percent,0)/rows.length:0,latest=rows.length?rows[rows.length-1].percent:0;
+ $('historyStats').innerHTML=`<div class="stat"><b>${rows.length}</b><span>Assessments completed</span></div><div class="stat"><b>${avg.toFixed(1)}%</b><span>Average</span></div><div class="stat"><b>${latest.toFixed(1)}%</b><span>Most recent</span></div>`;
+ let html='<table><thead><tr><th>Date</th><th>Assessment</th><th>Class</th><th>Score</th><th>Percent</th><th>Correct</th></tr></thead><tbody>';
+ rows.slice().reverse().forEach(r=>html+=`<tr><td>${new Date(r.date).toLocaleDateString()}</td><td>${esc(r.assessment)}</td><td>${esc(r.className||'')}</td><td>${r.score}/${r.total}</td><td>${r.percent.toFixed(1)}%</td><td>${r.correct}/${r.answers.length}</td></tr>`);
+ $('historyTable').innerHTML=html+'</tbody></table>';
+}
+$('historyStudent').onchange=renderHistory;
+
+function fillAssessmentSelect(id){
+ let el=$(id),old=el.value;
+ el.innerHTML='<option value="">Select an assessment</option>'+db.assessments.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} — ${esc(a.className||'')}</option>`).join('');
+ if(db.assessments.some(a=>a.id===old))el.value=old;
+}
+function renderItemAnalysis(){
+ fillAssessmentSelect('itemAssessment');
+ let a=db.assessments.find(x=>x.id===$('itemAssessment').value)||db.assessment;
+ if(!a){$('itemSummary').innerHTML='';$('itemTable').innerHTML='<p class="muted">Create or select an assessment to view item analysis.</p>';return}
+ $('itemAssessment').value=a.id;
+ let rows=db.results.filter(r=>r.assessmentId===a.id || (!r.assessmentId&&r.assessment===a.name&&r.className===a.className));
+ let n=rows.length,allCorrect=rows.reduce((v,r)=>v+r.correct,0),allPossible=n*50;
+ $('itemSummary').innerHTML=`<div class="stat"><b>${n}</b><span>Submissions</span></div><div class="stat"><b>${n?(allCorrect/allPossible*100).toFixed(1):'—'}%</b><span>Overall accuracy</span></div><div class="stat"><b>${50* n-allCorrect}</b><span>Incorrect responses</span></div>`;
+ let html='<table><thead><tr><th>Q</th><th>Key</th><th>Correct</th><th>Incorrect</th><th>Blank</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Most chosen wrong</th></tr></thead><tbody>';
+ for(let q=0;q<50;q++){
+  let counts={A:0,B:0,C:0,D:0,blank:0},correct=0;
+  rows.forEach(r=>{let ans=r.answers?.[q]?.answer||'';if(!ans)counts.blank++;else{counts[ans]=(counts[ans]||0)+1;if(ans===a.key[q])correct++}});
+  let wrong=Object.entries(counts).filter(([k])=>['A','B','C','D'].includes(k)&&k!==a.key[q]).sort((x,y)=>y[1]-x[1])[0];
+  let incorrect=n-correct-counts.blank;
+  html+=`<tr><td>${q+1}</td><td>${a.key[q]}</td><td>${correct}</td><td>${incorrect}</td><td>${counts.blank}</td><td>${counts.A}</td><td>${counts.B}</td><td>${counts.C}</td><td>${counts.D}</td><td>${wrong&&wrong[1]?wrong[0]+' ('+wrong[1]+')':'—'}</td></tr>`;
+ }
+ $('itemTable').innerHTML=html+'</tbody></table>';
+}
+$('itemAssessment').onchange=renderItemAnalysis;
+
+function renderClassComparison(){
+ let names=[...new Set(db.assessments.map(a=>a.name))].sort();
+ let el=$('compareAssessment'),old=el.value;
+ el.innerHTML='<option value="">Select an assessment</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+ if(names.includes(old))el.value=old;
+ let name=el.value;
+ if(!name){$('compareStats').innerHTML='';$('compareTable').innerHTML='<p class="muted">Select an assessment name to compare classes.</p>';return}
+ let groups=[...new Set(db.assessments.filter(a=>a.name===name).map(a=>a.className))];
+ let data=groups.map(cls=>{
+  let a=db.assessments.find(x=>x.name===name&&x.className===cls);
+  let rows=db.results.filter(r=>r.className===cls&&(r.assessmentId===a.id||(!r.assessmentId&&r.assessment===name)));
+  return {cls,n:rows.length,avg:rows.length?rows.reduce((v,r)=>v+r.percent,0)/rows.length:0,high:rows.length?Math.max(...rows.map(r=>r.percent)):0,low:rows.length?Math.min(...rows.map(r=>r.percent)):0};
+ });
+ let overall=data.filter(x=>x.n).length?data.filter(x=>x.n).reduce((v,x)=>v+x.avg,0)/data.filter(x=>x.n).length:0;
+ $('compareStats').innerHTML=`<div class="stat"><b>${data.length}</b><span>Classes configured</span></div><div class="stat"><b>${data.reduce((v,x)=>v+x.n,0)}</b><span>Submissions</span></div><div class="stat"><b>${overall.toFixed(1)}%</b><span>Mean of class averages</span></div>`;
+ let html='<table><thead><tr><th>Class</th><th>Students scanned</th><th>Average</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>';
+ data.forEach(x=>html+=`<tr><td>${esc(x.cls)}</td><td>${x.n}</td><td>${x.n?x.avg.toFixed(1)+'%':'—'}</td><td>${x.n?x.high.toFixed(1)+'%':'—'}</td><td>${x.n?x.low.toFixed(1)+'%':'—'}</td></tr>`);
+ $('compareTable').innerHTML=html+'</tbody></table>';
+}
+$('compareAssessment').onchange=renderClassComparison;
+
+// Phone-to-computer batch transfer with roster-ordered continuous scanning.
+let batchItems=[],batchStream=null,batchRoster=[],batchCursor=-1,batchSessionActive=false;
+function renderBatchTransfer(){
+ const sel=$('batchStudent'),cur=sel.value,cls=db.assessment?.className||'';
+ batchRoster=db.students.filter(st=>(st.className||'')===cls).sort((a,b)=>a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id)));
+ sel.innerHTML='<option value="">Choose first student</option>'+batchRoster.map(st=>`<option value="${esc(st.id)}">${esc(st.name)} — ${esc(st.id)}</option>`).join('');
+ if(batchRoster.some(st=>st.id===cur))sel.value=cur;
+ $('batchStatus').textContent=`${batchItems.length} sheets queued for ${db.assessment?.name||'no assessment selected'}.`;
+ $('batchQueue').innerHTML=batchItems.map((x,i)=>`<div class="row" style="padding:6px;border-bottom:1px solid #eee"><span>${i+1}. ${esc(x.studentName)} (${esc(x.studentId)})</span><button class="secondary" data-batch-remove="${i}">Remove</button></div>`).join('');
+ $('batchQueue').querySelectorAll('[data-batch-remove]').forEach(b=>b.onclick=()=>{batchItems.splice(Number(b.dataset.batchRemove),1);renderBatchTransfer();renderBatchCurrent()});
+ renderBatchCurrent();
+}
+function renderBatchCurrent(){
+ const box=$('batchCurrentStudent');
+ if(!batchSessionActive){box.textContent='No scanning session started. Choose the first student and start.';return}
+ const st=batchRoster[batchCursor];
+ if(!st){box.textContent=`All ${batchRoster.length} students processed. Session complete.`;batchSessionActive=false;return}
+ box.innerHTML=`<b>Next student (${batchCursor+1} of ${batchRoster.length})</b><br>${esc(st.name)} · ${esc(st.id)}<br><span class="hint">Capture this student's answer sheet. The next student will be selected automatically.</span>`;
+}
+function startBatchSession(){
+ if(!db.assessment){setStatus('batchStatus','Select and save an assessment first.');return}
+ const cls=db.assessment.className||'';
+ batchRoster=db.students.filter(st=>(st.className||'')===cls).sort((a,b)=>a.name.localeCompare(b.name)||String(a.id).localeCompare(String(b.id)));
+ if(!batchRoster.length){setStatus('batchStatus','There are no students in the assessment class.');return}
+ const startId=$('batchStudent').value;
+ if(!startId){setStatus('batchStatus','Choose the first student in the roster.');return}
+ batchCursor=batchRoster.findIndex(st=>st.id===startId);
+ if(batchCursor<0){setStatus('batchStatus','Starting student is not in the selected class.');return}
+ batchSessionActive=true;renderBatchCurrent();
+ setStatus('batchStatus',`Continuous scanning started. ${batchRoster.length-batchCursor} students remain in roster order.`);
+}
+function advanceBatchStudent(){
+ batchCursor++;
+ if(batchCursor>=batchRoster.length){batchSessionActive=false;renderBatchCurrent();setStatus('batchStatus','All students in this class have been processed. You can create the transfer ZIP.')}
+ else{renderBatchCurrent();setStatus('batchStatus',`Saved ${batchItems.length} sheets. Next: ${batchRoster[batchCursor].name} (${batchRoster[batchCursor].id}).`)}
+}
+function currentBatchStudent(){
+ if(!batchSessionActive||batchCursor<0||!batchRoster[batchCursor])throw Error('Start the continuous scanning session and choose the first student.');
+ return batchRoster[batchCursor];
+}
+async function batchAddImage(file){
+ if(!db.assessment){setStatus('batchStatus','Select and save an assessment first.');return}
+ if(!file)return;
+ let st;
+ try{st=currentBatchStudent()}catch(e){setStatus('batchStatus',e.message);return}
+ batchItems.push({studentId:st.id,studentName:st.name,className:st.className||'',assessmentId:db.assessment.id,assessmentName:db.assessment.name,fileName:`sheet-${String(batchItems.length+1).padStart(3,'0')}.jpg`,blob:file});
+ advanceBatchStudent();
+ renderBatchTransfer();
+}
+$('startBatchSession').onclick=startBatchSession;
+$('endBatchSession').onclick=()=>{batchSessionActive=false;batchCursor=-1;stopBatchCamera();renderBatchCurrent();setStatus('batchStatus','Scanning session ended. Existing queued sheets are kept.')};
+$('batchPhoto').onchange=e=>{if(e.target.files[0])batchAddImage(e.target.files[0]);e.target.value=''};
+$('batchCamera').onclick=async()=>{
+ try{batchStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('batchVideo').srcObject=batchStream;$('batchVideo').classList.remove('hidden');$('batchCapture').disabled=false}
+ catch(e){setStatus('batchStatus','Camera unavailable. Use Choose photo instead. '+e.message)}
+};
+$('batchCapture').onclick=()=>{
+ const v=$('batchVideo'),c=$('batchCanvas');if(!v.videoWidth)return;
+ c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ c.toBlob(blob=>batchAddImage(blob),'image/jpeg',.92);
+};
+function stopBatchCamera(){if(batchStream){batchStream.getTracks().forEach(t=>t.stop());batchStream=null}$('batchVideo').classList.add('hidden');$('batchCapture').disabled=true}
+$('clearBatch').onclick=()=>{if(confirm('Clear all queued phone scans?')){batchItems=[];batchSessionActive=false;batchCursor=-1;renderBatchTransfer()}};
+async function makeBatchZip(){
+ if(!window.JSZip)throw Error('ZIP library did not load. Connect to the internet and reload.');
+ if(!batchItems.length)throw Error('There are no sheets in the phone batch.');
+ const zip=new JSZip(),manifest={format:'ScanGrade50Batch',version:1,assessment:{id:db.assessment?.id||'',name:db.assessment?.name||'',className:db.assessment?.className||'',key:db.assessment?.key||[],points:db.assessment?.points||1},createdAt:new Date().toISOString(),sheets:[]};
+ for(let i=0;i<batchItems.length;i++){let x=batchItems[i],path=`images/${String(i+1).padStart(3,'0')}.jpg`;zip.file(path,x.blob);manifest.sheets.push({path,studentId:x.studentId,studentName:x.studentName,className:x.className,fileName:x.fileName})}
+ zip.file('manifest.json',JSON.stringify(manifest,null,2));
+ return await zip.generateAsync({type:'blob'});
+}
+$('downloadBatch').onclick=async()=>{
+ try{setStatus('batchStatus','Preparing ZIP…');let blob=await makeBatchZip(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ScanGrade50-phone-batch.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);setStatus('batchStatus',`Transfer ZIP created with ${batchItems.length} sheets. Send it to the computer.`)}
+ catch(e){setStatus('batchStatus','Could not create ZIP: '+e.message)}
+};
+$('shareBatch').onclick=async()=>{
+ try{let blob=await makeBatchZip(),file=new File([blob],'ScanGrade50-phone-batch.zip',{type:'application/zip'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share)await navigator.share({files:[file],title:'ScanGrade answer sheets',text:'Answer sheet batch for computer grading.'});
+  else{let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);setStatus('batchStatus','Share Sheet is not available here. ZIP downloaded; use Files or another transfer method.')}
+ }catch(e){if(e.name!=='AbortError')setStatus('batchStatus','Share failed: '+e.message)}
+};
+async function imageBlobToCanvas(blob){
+ const url=URL.createObjectURL(blob);
+ try{return await new Promise((resolve,reject)=>{let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);resolve(c)};img.onerror=()=>reject(Error('Image could not be opened'));img.src=url})}
+ finally{URL.revokeObjectURL(url)}
+}
+$('importBatch').onclick=async()=>{
+ const file=$('batchZip').files[0];if(!file){setStatus('importStatus','Choose the phone transfer ZIP first.');return}
+ if(!db.assessment){setStatus('importStatus','Select the matching assessment on this computer first.');return}
+ if(!window.JSZip){setStatus('importStatus','ZIP library did not load. Reload while online.');return}
+ setStatus('importStatus','Opening batch…');$('importReport').innerHTML='';
+ try{
+  const zip=await JSZip.loadAsync(file),mf=zip.file('manifest.json');if(!mf)throw Error('manifest.json not found. This is not a ScanGrade batch.');
+  const manifest=JSON.parse(await mf.async('string'));
+  if(manifest.format!=='ScanGrade50Batch'||!Array.isArray(manifest.sheets))throw Error('Unsupported batch format.');
+  if(manifest.assessment?.key?.join('')!==db.assessment.key.join(''))throw Error('The answer key does not match the active assessment. Select the correct assessment before importing.');
+  let success=0,failed=[],rows=[];
+  for(let i=0;i<manifest.sheets.length;i++){
+   const item=manifest.sheets[i],entry=zip.file(item.path),student=db.students.find(st=>st.id===item.studentId);
+   if(!entry||!student){failed.push({student:item.studentName||item.studentId,reason:!entry?'Image file missing':'Student ID not found in this computer roster'});continue}
+   try{
+    const blob=await entry.async('blob'),canvas=await imageBlobToCanvas(blob),answers=readBubbles(canvas);
+    const key=db.assessment.key,correct=answers.filter(x=>x.answer&&x.answer===key[x.q-1]).length,answered=answers.filter(x=>x.answer).length,score=correct*db.assessment.points;
+    db.results.push({id:'r'+Date.now()+'_'+Math.random().toString(36).slice(2,8),studentId:student.id,name:student.name,className:student.className||'',answers,correct,answered,score,total:50*db.assessment.points,percent:correct/50*100,date:new Date().toISOString(),assessment:db.assessment.name,assessmentId:db.assessment.id});
+    success++;rows.push({student:student.name,id:student.id,correct,percent:(correct/50*100).toFixed(1)});
+   }catch(err){failed.push({student:item.studentName||item.studentId,reason:err.message})}
+  }
+  saveDB();renderResults();
+  setStatus('importStatus',`Batch complete: ${success} graded, ${failed.length} failed. Results saved to this computer.`);
+  $('importReport').innerHTML='<table><thead><tr><th>Student</th><th>ID</th><th>Correct</th><th>Score</th></tr></thead><tbody>'+rows.map(x=>`<tr><td>${esc(x.student)}</td><td>${esc(x.id)}</td><td>${x.correct}/50</td><td>${x.percent}%</td></tr>`).join('')+failed.map(x=>`<tr><td>${esc(x.student)}</td><td colspan="3">Not graded: ${esc(x.reason)}</td></tr>`).join('')+'</tbody></table>';
+ }catch(e){setStatus('importStatus','Import failed: '+e.message)}
+};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('exportCsv').onclick=()=>{let rows=[['Student ID','Student','Class','Assessment','Correct','Answered','Score','Total','Percent','Date',...Array.from({length:50},(_,i)=>'Q'+(i+1))]];db.results.forEach(r=>rows.push([r.studentId||'',r.name,r.className||'',r.assessment,r.correct,r.answered,r.score,r.total,r.percent.toFixed(1),r.date,...r.answers.map(x=>x.answer)]));let csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('physicsscan50-results.csv',csv,'text/csv')};
+function exportRows(){let cls=$('filterClass').value,ass=$('filterAssessment').value,stu=$('filterStudent').value,rs=db.results.filter(r=>(!cls||r.className===cls)&&(!ass||r.assessmentId===ass)&&(!stu||r.studentId===stu));return [['Student ID','Student','Class','Assessment','Correct','Answered','Score','Total','Percent','Date',...Array.from({length:50},(_,i)=>'Q'+(i+1))],...rs.map(r=>[r.studentId||'',r.name,r.className||'',r.assessment,r.correct,r.answered,r.score,r.total,r.percent.toFixed(1),r.date,...r.answers.map(x=>x.answer)])]}
+$('exportCsv').onclick=()=>{let rows=exportRows();if(window.XLSX){let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Results');XLSX.writeFile(wb,'ScanGrade50-results.xlsx')}else{let csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');download('ScanGrade50-results.csv','\\ufeff'+csv,'text/csv')}};
+$('exportCsvOnly').onclick=()=>{let rows=exportRows(),csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');download('ScanGrade50-results.csv','\\ufeff'+csv,'text/csv')};
 function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 $('clearResults').onclick=()=>{if(confirm('Delete all saved scan results on this device?')){db.results=[];saveDB();renderResults()}}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
